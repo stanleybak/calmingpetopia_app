@@ -583,7 +583,7 @@ function friendsHere(){ return Net.list.filter(q=>!q.me).length; }
 // ---------- settings and party screens ----------
 function openSettings(){ if(!S||!S.look||sceneName==='title'||sceneName==='create') return; const render=()=>{ const n=friendsHere(); let h=`<h2>⚙️ Settings</h2>`; const names=Net.list.filter(q=>!q.me).map(q=>esc(String(q.p.n||'friend').slice(0,10))).join(', ');
     if(typeof RTCPeerConnection==='undefined') h+=`<p>Playing together doesn't work in this browser.</p>`;
-    else if(Party.code&&Party.kind==='wifi') h+=`<p>📶 <b>Wifi play is on.</b> Anyone playing on the same wifi appears in your town automatically.</p><p>${n?`${n} friend${n>1?'s':''} here with you: <b>${names}</b>`:(Date.now()-Party.since<15000?'Looking for friends on this wifi...':'Nobody else on this wifi is playing right now.')}</p>${Net.mismatch?'<p class="small">A friend has a different version of the game. Everybody press 🔄 Update the game below to match.</p>':''}<button class="pink" onclick="leaveParty();openSettings()">Play alone</button>`;
+    else if(Party.code&&Party.kind==='wifi') h+=`<p>📶 <b>Wifi play is on.</b> Anyone playing on the same wifi appears in your town automatically.</p><p>${n?`${n} friend${n>1?'s':''} here with you: <b>${names}</b>`:(Date.now()-Party.since<15000?'Looking for friends on this wifi...':'Nobody else on this wifi is playing right now.')}</p>${Net.mismatch?'<p class="small">A friend has a different version of the game. Whoever sees 🔄 Update the game below, press it to match.</p>':''}<button class="pink" onclick="leaveParty();openSettings()">Play alone</button>`;
     else if(Party.code) h+=`<p>🎉 You are in a party with a code:</p><p style="font-size:44px;font-weight:bold;letter-spacing:10px;margin:0">${Party.code}</p><p>${n?`${n} friend${n>1?'s':''} here with you: <b>${names}</b>`:(Date.now()-Party.since<15000?'Looking for friends...':'Nobody else is here yet. Friends need this same code.')}</p><button class="pink" onclick="leaveParty();openSettings()">Leave the party</button><button class="blue" onclick="wifiJoin().then(()=>{ if(menuOpen) openSettings(); })">📶 Back to wifi play</button>`;
     else h+=`<p>You are playing alone.${Net.wifi==='noip'?' <span class="small">(The game could not check your wifi. A party code still works.)</span>':Net.wifi==='looking'?' Checking your wifi...':''}</p><button class="blue" onclick="wifiJoin().then(()=>{ if(menuOpen) openSettings(); })">📶 Play with my wifi</button>`;
     if(typeof RTCPeerConnection!=='undefined'&&!(Party.code&&Party.kind==='code')) h+=`<p class="small">Or use a secret code instead: <button class="sm" onclick="partyHost()">Make a code</button><button class="sm" onclick="partyJoinMenu()">Type a code</button></p>`;
@@ -606,22 +606,25 @@ function installHTML(){ let h='';
   if(!IS_INSTALLED){ if(IS_IOS) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Share button <b>⬆️</b>, choose <b>Add to Home Screen</b>,<br>then open Petopia from your Home Screen once while you have internet.</p>`;
     else if(IS_ANDROID_FIREFOX) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Firefox menu <b>⋮</b>, choose <b>Add app to Home screen</b>,<br>then open Petopia from your Home Screen.</p>`;
     else if(IS_HANDHELD&&installEvt) h+=`<button class="green" onclick="doInstall()">📲 Install as an app</button>`; }
-  if(offlineReady) h+=`<p class="small">✅ Ready to play offline <button class="sm" onclick="updateGame()">🔄 Update the game</button>${updMsg?'<br>'+updMsg:''}</p>`;
+  if(offlineReady) h+=`<p class="small">✅ Ready to play offline${updState==='ready'?' <button class="sm" onclick="updateGame()">🔄 Update the game</button>':updState==='checking'?'<br>Checking for updates...':''}</p>`;
   h+=`<p class="small">Version: ${buildText()}</p>`; return h; }
 // BUILD is when this version of the game was published (UTC). Set it to the current time in every change that is pushed; it is shown in the device's own time.
-const BUILD='2026-12-20T17:27Z';
+const BUILD='2026-12-20T17:31Z';
 function buildText(){ const d=new Date(BUILD); try{ return d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}); }catch(e){ return BUILD; } }
-// The game opens from its saved copy, and a new version is fetched in the background for next time. This button gets the newest version now:
-// it downloads the game, saves it over the old copy and reloads the page. The cache name is the one in sw.js.
-let updMsg='';
-async function updateGame(){ updMsg='Getting the newest version...'; refreshInstall();
-  try{ const res=await fetch('./',{cache:'no-cache',headers:{'X-Petopia-Update':'1'}}); if(!res.ok) throw new Error('bad answer'); const c=await caches.open('petopia-v1'); await c.put('./',res); if(typeof save==='function'&&S&&S.look&&scene&&scene.p) save(); location.reload(); }
-  catch(e){ updMsg='Could not get it. Is the internet on?'; refreshInstall(); } }
+// The game opens from its saved copy. Each time it opens it asks the website for the newest copy and compares that copy's BUILD with its own.
+// While it asks, the line says "Checking for updates...". If the website's copy is newer it is saved (the cache name is the one in sw.js)
+// and the Update button appears; pressing it reloads into the new version. If there is nothing newer, or no internet, nothing more is shown.
+let updState='';
+async function checkUpdate(){ updState='checking'; refreshInstall();
+  try{ const res=await fetch('./',{cache:'no-cache',headers:{'X-Petopia-Update':'1'}}); if(!res.ok) throw new Error('bad answer'); const m=(await res.clone().text()).match(/const BUILD\s*=\s*'(\d[^']+)'/);
+    if(m&&m[1]!==BUILD){ const c=await caches.open('petopia-v1'); await c.put('./',res); updState='ready'; } else updState=''; }
+  catch(e){ updState=''; } refreshInstall(); }
+function updateGame(){ location.reload(); }
 function refreshInstall(){ const b=$('installbox'); if(b) b.innerHTML=installHTML(); }
 function doInstall(){ const e=installEvt; if(!e) return; installEvt=null; refreshInstall(); e.prompt(); }
 window.addEventListener('beforeinstallprompt',e=>{ if(!IS_HANDHELD) return; e.preventDefault(); installEvt=e; refreshInstall(); });
 window.addEventListener('appinstalled',()=>{ installEvt=null; refreshInstall(); });
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ offlineReady=true; refreshInstall(); }).catch(()=>{});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ offlineReady=true; refreshInstall(); checkUpdate(); }).catch(()=>{});
 
 const myEmoji={e:null,c:0,t:-99};
 function sayEmoji(e){ if(!EMOJIS.includes(e)) return; sfx('vla_cs',0.2,1.6); myEmoji.e=e; myEmoji.c=(myEmoji.c+1)%100000; myEmoji.t=T; $('emojibar').classList.remove('open'); }
