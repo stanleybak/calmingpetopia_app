@@ -12,10 +12,9 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Calming Petopia</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <style>
+  @font-face{font-family:"Comic Neue";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/comic-neue-400.woff2) format("woff2")}
+  @font-face{font-family:"Comic Neue";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/comic-neue-700.woff2) format("woff2")}
   :root{--ink:#3b3350;--paper:#fffdf7;--pink:#ffb3c6;--blue:#a8d8ff;--yellow:#ffe29a;--green:#b8f0b0;}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#7fc8f8;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:"Comic Neue","Comic Sans MS","Chalkboard SE",Arial,sans-serif;color:var(--ink);overflow:hidden;user-select:none}
@@ -584,12 +583,28 @@ function openSettings(){ if(!S||!S.look||sceneName==='title'||sceneName==='creat
     else if(Party.code) h+=`<p>🎉 You are in a party with a code:</p><p style="font-size:44px;font-weight:bold;letter-spacing:10px;margin:0">${Party.code}</p><p>${n?`${n} friend${n>1?'s':''} here with you: <b>${names}</b>`:(Date.now()-Party.since<15000?'Looking for friends...':'Nobody else is here yet. Friends need this same code.')}</p><button class="pink" onclick="leaveParty();openSettings()">Leave the party</button><button class="blue" onclick="wifiJoin().then(()=>{ if(menuOpen) openSettings(); })">📶 Back to wifi play</button>`;
     else h+=`<p>You are playing alone.${Net.wifi==='noip'?' <span class="small">(The game could not check your wifi. A party code still works.)</span>':Net.wifi==='looking'?' Checking your wifi...':''}</p><button class="blue" onclick="wifiJoin().then(()=>{ if(menuOpen) openSettings(); })">📶 Play with my wifi</button>`;
     if(typeof RTCPeerConnection!=='undefined'&&!(Party.code&&Party.kind==='code')) h+=`<p class="small">Or use a secret code instead: <button class="sm" onclick="partyHost()">Make a code</button><button class="sm" onclick="partyJoinMenu()">Type a code</button></p>`;
-    h+=`<p><button class="sm" onclick="audioStart();setSound(!Snd.on);openSettings()">${Snd.on?'🔊 Sound effects: on':'🔇 Sound effects: off'}</button><button class="sm" onclick="audioStart();setMusic(!Snd.music);openSettings()">${Snd.music?'🎵 Music: playing':'🎵 Music: off'}</button></p><button onclick="hideMenu()">Back to the game</button>${Party.code?'<p class="small">No chat when playing together: just friendly emojis (the 😀 button), high-fives when you bump into each other, and pet playdates.</p>':''}`;
+    h+=`<p><button class="sm" onclick="audioStart();setSound(!Snd.on);openSettings()">${Snd.on?'🔊 Sound effects: on':'🔇 Sound effects: off'}</button><button class="sm" onclick="audioStart();setMusic(!Snd.music);openSettings()">${Snd.music?'🎵 Music: playing':'🎵 Music: off'}</button></p><div id="installbox">${installHTML()}</div><button onclick="hideMenu()">Back to the game</button>${Party.code?'<p class="small">No chat when playing together: just friendly emojis (the 😀 button), high-fives when you bump into each other, and pet playdates.</p>':''}`;
     showMenu(h); menuTick=setInterval(()=>{ if(menuOpen) render(); },1500); }; render(); }
 function partyHost(){ joinParty(newCode()); toast('🎉 Party started!'); openSettings(); }
 function partyJoinMenu(){ showMenu(`<h2>🔑 Join a party</h2><p>Type the 4 letters your friend sees on their screen.</p><input type="text" id="pcode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" style="font-size:40px;letter-spacing:10px;width:240px;text-transform:uppercase"><br><button class="green" onclick="partyJoin()">Join</button><button onclick="openSettings()">Back</button><p class="small" id="pmsg"></p>`);
   setTimeout(()=>{ const i=$('pcode'); if(i){ i.focus(); i.addEventListener('keydown',e=>{ if(e.key==='Enter') partyJoin(); }); } },50); }
 function partyJoin(){ const c=cleanCode($('pcode')&&$('pcode').value); if(c.length!==4){ if($('pmsg')) $('pmsg').textContent='The code is 4 letters.'; return; } joinParty(c); openSettings(); }
+
+// ---------- install as an app, and play offline ----------
+// Android: the browser hands us an install prompt (beforeinstallprompt) only when the game is not installed yet; we show a button for it.
+// iPhone and iPad: a page cannot open the install prompt, so we show how to do it by hand. Nothing is shown inside the installed app.
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), IS_ANDROID=/Android/i.test(navigator.userAgent);
+const IS_INSTALLED=window.navigator.standalone===true||!!(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches));
+let installEvt=null, offlineReady=false;
+function installHTML(){ let h='';
+  if(!IS_INSTALLED){ if(IS_IOS) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Share button <b>⬆️</b>, choose <b>Add to Home Screen</b>,<br>then open Petopia from your Home Screen once while you have internet.</p>`;
+    else if(IS_ANDROID&&installEvt) h+=`<button class="green" onclick="doInstall()">📲 Install as an app</button>`; }
+  if(offlineReady) h+=`<p class="small">✅ Ready to play offline</p>`; return h; }
+function refreshInstall(){ const b=$('installbox'); if(b) b.innerHTML=installHTML(); }
+function doInstall(){ const e=installEvt; if(!e) return; installEvt=null; refreshInstall(); e.prompt(); }
+window.addEventListener('beforeinstallprompt',e=>{ if(!IS_ANDROID) return; e.preventDefault(); installEvt=e; refreshInstall(); });
+window.addEventListener('appinstalled',()=>{ installEvt=null; refreshInstall(); });
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ offlineReady=true; refreshInstall(); }).catch(()=>{});
 
 const myEmoji={e:null,c:0,t:-99};
 function sayEmoji(e){ if(!EMOJIS.includes(e)) return; sfx('vla_cs',0.2,1.6); myEmoji.e=e; myEmoji.c=(myEmoji.c+1)%100000; myEmoji.t=T; $('emojibar').classList.remove('open'); }
@@ -644,6 +659,7 @@ function prompt(x,y,t){ t=tw(t); ctx.font=`bold 16px ${FONT}`; const w=ctx.measu
 SCENES.title={ enter(){ setHint(''); const has=load(); const touch=document.body.classList.contains('touch');
     showMenu(`<h1>🌈 Calming Petopia 🌈</h1><p>A cozy pet town for people with big feelings.<br>Adopt pets, care for them, explore the town and find the hidden scrolls.</p>
     ${has?`<button class="pink" onclick="startGame(true)">▶ Continue as ${esc(has.name||'me')}</button>`:''}<button class="blue" onclick="startGame(false)">${has?'Start over':'▶ Play'}</button>
+    <div id="installbox">${installHTML()}</div>
     <p class="small">Friends playing on the same wifi show up in your town automatically.</p>
     <p class="small">${touch?'Use the buttons on the screen: ◀ ▶ move (double-tap to run) · ⤒ jump · ✋ go in or do · 💬 talk to your pet ':'⬅️➡️ move (double-tap to run) · ⬆️ or Space jump · ⬇️ talk to your pet · E or Enter: go in / do · Esc: leave'}</p>`); },
   update(){}, draw(){ sky('#ffb3c6','#fff3a0'); sun(820,110); cloud(150,120,1.2); cloud(500,80,0.9); cloud(760,200,0.7); ctx.fillStyle='#9be38f'; ctx.fillRect(0,470,W,130);
