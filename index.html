@@ -100,12 +100,9 @@
   #sndbtn{position:absolute;right:50px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,253,247,.8);font-size:16px;padding:0;margin:0;box-shadow:none;pointer-events:auto;opacity:.85}
   #menu.side .opt{font-size:12px;padding:3px 6px}
   #musbtn{position:absolute;right:90px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,253,247,.8);font-size:16px;padding:0;margin:0;box-shadow:none;pointer-events:auto}
-  #fsbtn{position:absolute;right:130px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,253,247,.8);padding:0;margin:0;box-shadow:none;pointer-events:auto;opacity:.85;display:flex;align-items:center;justify-content:center}
-  body.touch #fsbtn{right:126px;top:8px;bottom:auto}
-  #fsbtn svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   #t-pat{left:198px;bottom:22px}
   #t-home .tb{width:54px;height:54px;font-size:20px}
-  #setbtn{position:absolute;right:172px;bottom:6px;height:34px;border-radius:17px;border:2px solid var(--ink);background:rgba(255,253,247,.9);font-size:14px;padding:0 12px;margin:0;box-shadow:none;pointer-events:auto;display:none}
+  #setbtn{position:absolute;right:132px;bottom:6px;height:34px;border-radius:17px;border:2px solid var(--ink);background:rgba(255,253,247,.9);font-size:14px;padding:0 12px;margin:0;box-shadow:none;pointer-events:auto;display:none}
   body.touch #setbtn{right:10px;top:8px;bottom:auto}
   #menu{max-height:588px}
   #menu.side .preset{width:46px;height:54px} #menu.side .preset img{height:44px}
@@ -156,7 +153,6 @@
   <button id="setbtn" title="Settings, and parties with friends">⚙️ Settings</button>
   <button id="sndbtn" title="Sound effects on/off">🔊</button>
   <button id="musbtn" title="Press to play music">🎵</button>
-  <button id="fsbtn" title="Full screen on/off"><svg viewBox="0 0 24 24"><path id="fsicon" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
 </div>
 <div id="start" class="show"><div class="big">🌈 Calming Petopia 🌈</div><div>Tap to play</div><div class="small" id="starttip">Goes full screen and sideways</div></div>
 <script>
@@ -587,7 +583,7 @@ function openSettings(){ if(!S||!S.look||sceneName==='title'||sceneName==='creat
     else if(Party.code) h+=`<p>🎉 You are in a party with a code:</p><p style="font-size:44px;font-weight:bold;letter-spacing:10px;margin:0">${Party.code}</p><p>${n?`${n} friend${n>1?'s':''} here with you: <b>${names}</b>`:(Date.now()-Party.since<15000?'Looking for friends...':'Nobody else is here yet. Friends need this same code.')}</p><button class="pink" onclick="leaveParty();openSettings()">Leave the party</button><button class="blue" onclick="wifiJoin().then(()=>{ if(menuOpen) openSettings(); })">📶 Back to wifi play</button>`;
     else h+=`<p>You are playing alone.${Net.wifi==='noip'?' <span class="small">(The game could not check your wifi. A party code still works.)</span>':Net.wifi==='looking'?' Checking your wifi...':''}</p><button class="blue" onclick="wifiJoin().then(()=>{ if(menuOpen) openSettings(); })">📶 Play with my wifi</button>`;
     if(typeof RTCPeerConnection!=='undefined'&&!(Party.code&&Party.kind==='code')) h+=`<p class="small">Or use a secret code instead: <button class="sm" onclick="partyHost()">Make a code</button><button class="sm" onclick="partyJoinMenu()">Type a code</button></p>`;
-    h+=`<p><button class="sm" onclick="audioStart();setSound(!Snd.on);openSettings()">${Snd.on?'🔊 Sound effects: on':'🔇 Sound effects: off'}</button><button class="sm" onclick="audioStart();setMusic(!Snd.music);openSettings()">${Snd.music?'🎵 Music: playing':'🎵 Music: off'}</button></p><div id="installbox">${installHTML()}</div><button onclick="hideMenu()">Back to the game</button>${Party.code?'<p class="small">No chat when playing together: just friendly emojis (the 😀 button), high-fives when you bump into each other, and pet playdates.</p>':''}`;
+    h+=`<p><button class="sm" onclick="audioStart();setSound(!Snd.on);openSettings()">${Snd.on?'🔊 Sound effects: on':'🔇 Sound effects: off'}</button><button class="sm" onclick="audioStart();setMusic(!Snd.music);openSettings()">${Snd.music?'🎵 Music: playing':'🎵 Music: off'}</button>${window.canFull?`<button class="sm" onclick="toggleFull();setTimeout(()=>{ if(menuOpen) openSettings(); },400)">${fullNow()?'🖥️ Full screen: on':'🖥️ Full screen: off'}</button>`:''}</p><div id="installbox">${installHTML()}</div><button onclick="hideMenu()">Back to the game</button>${Party.code?'<p class="small">No chat when playing together: just friendly emojis (the 😀 button), high-fives when you bump into each other, and pet playdates.</p>':''}`;
     showMenu(h); menuTick=setInterval(()=>{ if(menuOpen) render(); },1500); }; render(); }
 function partyHost(){ joinParty(newCode()); toast('🎉 Party started!'); openSettings(); }
 function partyJoinMenu(){ showMenu(`<h2>🔑 Join a party</h2><p>Type the 4 letters your friend sees on their screen.</p><input type="text" id="pcode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" style="font-size:40px;letter-spacing:10px;width:240px;text-transform:uppercase"><br><button class="green" onclick="partyJoin()">Join</button><button onclick="openSettings()">Back</button><p class="small" id="pmsg"></p>`);
@@ -606,10 +602,9 @@ function installHTML(){ let h='';
   if(!IS_INSTALLED){ if(IS_IOS) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Share button <b>⬆️</b>, choose <b>Add to Home Screen</b>,<br>then open Petopia from your Home Screen once while you have internet.</p>`;
     else if(IS_ANDROID_FIREFOX) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Firefox menu <b>⋮</b>, choose <b>Add app to Home screen</b>,<br>then open Petopia from your Home Screen.</p>`;
     else if(IS_HANDHELD&&installEvt) h+=`<button class="green" onclick="doInstall()">📲 Install as an app</button>`; }
-  if(offlineReady) h+=`<p class="small">✅ Ready to play offline${updState==='ready'?' <button class="sm" onclick="updateGame()">🔄 Update the game</button>':updState==='checking'?'<br>Checking for updates...':''}</p>`;
-  h+=`<p class="small">Version: ${buildText()}</p>`; return h; }
+  h+=`<p class="small">Version: ${buildText()}${updState==='ready'?' <button class="sm" onclick="updateGame()">🔄 Update the game</button>':updState==='checking'?' · Checking for updates...':''}</p>`; return h; }
 // BUILD is when this version of the game was published (UTC). Set it to the current time in every change that is pushed; it is shown in the device's own time.
-const BUILD='2026-12-20T17:31Z';
+const BUILD='2026-12-20T17:33Z';
 function buildText(){ const d=new Date(BUILD); try{ return d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}); }catch(e){ return BUILD; } }
 // The game opens from its saved copy. Each time it opens it asks the website for the newest copy and compares that copy's BUILD with its own.
 // While it asks, the line says "Checking for updates...". If the website's copy is newer it is saved (the cache name is the one in sw.js)
@@ -1565,9 +1560,8 @@ function updateTouchLayout(){ document.body.classList.toggle('home',sceneName===
   const goFull=()=>{ const el=document.documentElement; let p=null; try{ p=fsReq?fsReq.call(el,{navigationUI:'hide'}):null; }catch(e){} const lock=()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }; if(p&&p.then) p.then(lock,lock); else lock(); };
   // The installed app is a normal window (so the tablet's own swipes and buttons work); it does not go full screen by itself. In a browser tab, Tap to play goes full screen.
   $('start').addEventListener('click',()=>{ if(!IS_INSTALLED) goFull(); $('start').classList.remove('show'); setTimeout(fit,100); setTimeout(fit,600); });
-  // The corner button turns full screen on and off, in the browser and in the installed app.
-  const fsIcon=()=>{ $('fsicon').setAttribute('d',fsNow()?'M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6':'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'); };
-  if(!fsReq||!fsExit) $('fsbtn').style.display='none'; else{ $('fsbtn').addEventListener('click',()=>{ if(fsNow()){ try{ const p=fsExit.call(document); if(p&&p.catch) p.catch(()=>{}); }catch(e){} } else goFull(); }); document.addEventListener('fullscreenchange',fsIcon); document.addEventListener('webkitfullscreenchange',fsIcon); }
+  // Settings has a button that turns full screen on and off, in the browser and in the installed app.
+  window.canFull=!!(fsReq&&fsExit); window.fullNow=fsNow; window.toggleFull=()=>{ if(fsNow()){ try{ const p=fsExit.call(document); if(p&&p.catch) p.catch(()=>{}); }catch(e){} } else goFull(); };
   document.addEventListener('fullscreenchange',()=>setTimeout(fit,100)); window.addEventListener('resize',fit); window.addEventListener('orientationchange',()=>{ setTimeout(fit,150); setTimeout(fit,600); }); if(window.visualViewport) window.visualViewport.addEventListener('resize',fit);
   // iPhones and iPads cannot be put in full screen by a web page. The way to get it is to add the game to the Home Screen.
   const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches);
