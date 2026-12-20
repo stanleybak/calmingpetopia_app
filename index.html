@@ -591,19 +591,21 @@ function partyJoinMenu(){ showMenu(`<h2>🔑 Join a party</h2><p>Type the 4 lett
 function partyJoin(){ const c=cleanCode($('pcode')&&$('pcode').value); if(c.length!==4){ if($('pmsg')) $('pmsg').textContent='The code is 4 letters.'; return; } joinParty(c); openSettings(); }
 
 // ---------- install as an app, and play offline ----------
-// Android: the browser hands us an install prompt (beforeinstallprompt) only when the game is not installed yet; we show a button for it.
+// Android (or any touch-first device): the browser hands us an install prompt (beforeinstallprompt) only when the game is not installed yet; we show a button for it.
 // iPhone and iPad, and Firefox on Android: a page cannot open the install prompt, so we show how to do it by hand. Nothing is shown inside the installed app.
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), IS_ANDROID=/Android/i.test(navigator.userAgent), IS_FIREFOX=/Firefox/i.test(navigator.userAgent);
+// An Android tablet set to "desktop site" does not say Android. It still reports a finger as its main pointer, so that counts as a phone or tablet too.
+const IS_COARSE=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches), IS_HANDHELD=IS_ANDROID||IS_COARSE, IS_ANDROID_FIREFOX=IS_FIREFOX&&(IS_ANDROID||(IS_COARSE&&/Linux/i.test(navigator.userAgent)));
 const IS_INSTALLED=window.navigator.standalone===true||!!(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches));
 let installEvt=null, offlineReady=false;
 function installHTML(){ let h='';
   if(!IS_INSTALLED){ if(IS_IOS) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Share button <b>⬆️</b>, choose <b>Add to Home Screen</b>,<br>then open Petopia from your Home Screen once while you have internet.</p>`;
-    else if(IS_ANDROID&&IS_FIREFOX) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Firefox menu <b>⋮</b>, choose <b>Add app to Home screen</b>,<br>then open Petopia from your Home Screen.</p>`;
-    else if(IS_ANDROID&&installEvt) h+=`<button class="green" onclick="doInstall()">📲 Install as an app</button>`; }
+    else if(IS_ANDROID_FIREFOX) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Firefox menu <b>⋮</b>, choose <b>Add app to Home screen</b>,<br>then open Petopia from your Home Screen.</p>`;
+    else if(IS_HANDHELD&&installEvt) h+=`<button class="green" onclick="doInstall()">📲 Install as an app</button>`; }
   if(offlineReady) h+=`<p class="small">✅ Ready to play offline</p>`; return h; }
 function refreshInstall(){ const b=$('installbox'); if(b) b.innerHTML=installHTML(); }
 function doInstall(){ const e=installEvt; if(!e) return; installEvt=null; refreshInstall(); e.prompt(); }
-window.addEventListener('beforeinstallprompt',e=>{ if(!IS_ANDROID) return; e.preventDefault(); installEvt=e; refreshInstall(); });
+window.addEventListener('beforeinstallprompt',e=>{ if(!IS_HANDHELD) return; e.preventDefault(); installEvt=e; refreshInstall(); });
 window.addEventListener('appinstalled',()=>{ installEvt=null; refreshInstall(); });
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ offlineReady=true; refreshInstall(); }).catch(()=>{});
 
