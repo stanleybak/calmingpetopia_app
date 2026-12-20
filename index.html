@@ -606,7 +606,11 @@ function installHTML(){ let h='';
   if(!IS_INSTALLED){ if(IS_IOS) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Share button <b>⬆️</b>, choose <b>Add to Home Screen</b>,<br>then open Petopia from your Home Screen once while you have internet.</p>`;
     else if(IS_ANDROID_FIREFOX) h+=`<p class="small">📲 <b>Install Petopia as an app:</b> tap the Firefox menu <b>⋮</b>, choose <b>Add app to Home screen</b>,<br>then open Petopia from your Home Screen.</p>`;
     else if(IS_HANDHELD&&installEvt) h+=`<button class="green" onclick="doInstall()">📲 Install as an app</button>`; }
-  if(offlineReady) h+=`<p class="small">✅ Ready to play offline <button class="sm" onclick="updateGame()">🔄 Update the game</button>${updMsg?'<br>'+updMsg:''}</p>`; return h; }
+  if(offlineReady) h+=`<p class="small">✅ Ready to play offline <button class="sm" onclick="updateGame()">🔄 Update the game</button>${updMsg?'<br>'+updMsg:''}</p>`;
+  h+=`<p class="small">Version: ${buildText()}</p>`; return h; }
+// BUILD is when this version of the game was published (UTC). Set it to the current time in every change that is pushed; it is shown in the device's own time.
+const BUILD='2026-12-20T17:27Z';
+function buildText(){ const d=new Date(BUILD); try{ return d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}); }catch(e){ return BUILD; } }
 // The game opens from its saved copy, and a new version is fetched in the background for next time. This button gets the newest version now:
 // it downloads the game, saves it over the old copy and reloads the page. The cache name is the one in sw.js.
 let updMsg='';
