@@ -3,7 +3,7 @@
  "short_name": "Calming Petopia",
  "start_url": "./",
  "scope": "./",
- "display": "fullscreen",
+ "display": "standalone",
  "orientation": "landscape",
  "background_color": "#7fc8f8",
  "theme_color": "#7fc8f8",

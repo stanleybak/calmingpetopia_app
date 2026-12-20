@@ -100,9 +100,12 @@
   #sndbtn{position:absolute;right:50px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,253,247,.8);font-size:16px;padding:0;margin:0;box-shadow:none;pointer-events:auto;opacity:.85}
   #menu.side .opt{font-size:12px;padding:3px 6px}
   #musbtn{position:absolute;right:90px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,253,247,.8);font-size:16px;padding:0;margin:0;box-shadow:none;pointer-events:auto}
+  #fsbtn{position:absolute;right:130px;bottom:6px;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,253,247,.8);padding:0;margin:0;box-shadow:none;pointer-events:auto;opacity:.85;display:flex;align-items:center;justify-content:center}
+  body.touch #fsbtn{right:126px;top:8px;bottom:auto}
+  #fsbtn svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   #t-pat{left:198px;bottom:22px}
   #t-home .tb{width:54px;height:54px;font-size:20px}
-  #setbtn{position:absolute;right:132px;bottom:6px;height:34px;border-radius:17px;border:2px solid var(--ink);background:rgba(255,253,247,.9);font-size:14px;padding:0 12px;margin:0;box-shadow:none;pointer-events:auto;display:none}
+  #setbtn{position:absolute;right:172px;bottom:6px;height:34px;border-radius:17px;border:2px solid var(--ink);background:rgba(255,253,247,.9);font-size:14px;padding:0 12px;margin:0;box-shadow:none;pointer-events:auto;display:none}
   body.touch #setbtn{right:10px;top:8px;bottom:auto}
   #menu{max-height:588px}
   #menu.side .preset{width:46px;height:54px} #menu.side .preset img{height:44px}
@@ -153,6 +156,7 @@
   <button id="setbtn" title="Settings, and parties with friends">⚙️ Settings</button>
   <button id="sndbtn" title="Sound effects on/off">🔊</button>
   <button id="musbtn" title="Press to play music">🎵</button>
+  <button id="fsbtn" title="Full screen on/off"><svg viewBox="0 0 24 24"><path id="fsicon" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
 </div>
 <div id="start" class="show"><div class="big">🌈 Calming Petopia 🌈</div><div>Tap to play</div><div class="small" id="starttip">Goes full screen and sideways</div></div>
 <script>
@@ -1550,7 +1554,13 @@ function updateTouchLayout(){ document.body.classList.toggle('home',sceneName===
   const releaseAll=()=>{ for(const k of [...held.touch]) touchSet(k,false,'touch'); for(const k of [...held.mouse]) touchSet(k,false,'mouse'); for(const k in keys) keys[k]=false; };
   window.addEventListener('blur',releaseAll); window.addEventListener('pagehide',releaseAll); document.addEventListener('visibilitychange',()=>{ if(document.hidden) releaseAll(); });
   window.__touchState=()=>({touch:[...held.touch],mouse:[...held.mouse]});
-  $('start').addEventListener('click',()=>{ const el=document.documentElement, req=el.requestFullscreen||el.webkitRequestFullscreen; let p=null; try{ p=req?req.call(el,{navigationUI:'hide'}):null; }catch(e){} const lock=()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }; if(p&&p.then) p.then(lock,lock); else lock(); $('start').classList.remove('show'); setTimeout(fit,100); setTimeout(fit,600); });
+  const fsReq=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen, fsExit=document.exitFullscreen||document.webkitExitFullscreen, fsNow=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const goFull=()=>{ const el=document.documentElement; let p=null; try{ p=fsReq?fsReq.call(el,{navigationUI:'hide'}):null; }catch(e){} const lock=()=>{ try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }; if(p&&p.then) p.then(lock,lock); else lock(); };
+  // The installed app is a normal window (so the tablet's own swipes and buttons work); it does not go full screen by itself. In a browser tab, Tap to play goes full screen.
+  $('start').addEventListener('click',()=>{ if(!IS_INSTALLED) goFull(); $('start').classList.remove('show'); setTimeout(fit,100); setTimeout(fit,600); });
+  // The corner button turns full screen on and off, in the browser and in the installed app.
+  const fsIcon=()=>{ $('fsicon').setAttribute('d',fsNow()?'M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6':'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'); };
+  if(!fsReq||!fsExit) $('fsbtn').style.display='none'; else{ $('fsbtn').addEventListener('click',()=>{ if(fsNow()){ try{ const p=fsExit.call(document); if(p&&p.catch) p.catch(()=>{}); }catch(e){} } else goFull(); }); document.addEventListener('fullscreenchange',fsIcon); document.addEventListener('webkitfullscreenchange',fsIcon); }
   document.addEventListener('fullscreenchange',()=>setTimeout(fit,100)); window.addEventListener('resize',fit); window.addEventListener('orientationchange',()=>{ setTimeout(fit,150); setTimeout(fit,600); }); if(window.visualViewport) window.visualViewport.addEventListener('resize',fit);
   // iPhones and iPads cannot be put in full screen by a web page. The way to get it is to add the game to the Home Screen.
   const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches);
